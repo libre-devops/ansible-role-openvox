@@ -4,6 +4,8 @@ Notable changes to this role. The format follows [Keep a Changelog](https://keep
 
 ## Unreleased
 
+## 1.0.0 - 2026-11-30
+
 ### Added
 
 - Vox Pupuli's repository for `openvox8` or `openvox9`, with the same files as the `openvoxN-release` packages and the signing key bundled and checked by fingerprint, and the `openvox-agent` package, with the agent's own service off for masterless use.
