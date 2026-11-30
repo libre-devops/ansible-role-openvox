@@ -42,7 +42,8 @@ openvox_environment: production
 openvox_hiera_files: {}
 
 # The environment's Hiera hierarchy, highest priority first. local.yaml is for deployment data
-# written when a machine is made, such as by cloud-init, and is the place for secrets.
+# written when a machine is made, such as by cloud-init: each machine's own data, with secrets as
+# references to a secret store where you can.
 openvox_hiera_hierarchy:
   - name: Deployment data, written when the machine is made
     path: local.yaml

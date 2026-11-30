@@ -1,4 +1,4 @@
 {{ ansible_managed | comment }}
-# Highest priority first. local.yaml is deployment data, written when the machine is made, and is
-# the place for secrets; the image's own data is common.yaml.
+# Highest priority first. local.yaml is deployment data, written when the machine is made, with
+# secrets as references to a secret store where it can; the image's own data is common.yaml.
 {{ {'version': 5, 'defaults': {'datadir': 'data', 'data_hash': 'yaml_data'}, 'hierarchy': openvox_hiera_hierarchy} | to_nice_yaml(indent=2) }}

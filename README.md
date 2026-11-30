@@ -99,13 +99,15 @@ write_files:
 
 Nothing secret is ever in the image, and the same image serves every tenant and environment.
 
+Deployment data is how a machine gets what is its own, but cloud-init keeps its user data on the machine (root only), and platforms keep it too, so keep secret values out of it where you can. With a secret store, the deployment data holds only a reference, such as a vault and a secret name, and a Puppet `Deferred` function fetches the value on the machine when Puppet applies: from Azure Key Vault with the machine's managed identity, or from HashiCorp Vault with [`puppet-vault_lookup`](https://forge.puppet.com/modules/puppet/vault_lookup). The class taking the secret must accept a `Deferred` value. For Puppet data kept in git, encrypt it with [hiera-eyaml](https://github.com/voxpupuli/hiera-eyaml); for Ansible variables, with Ansible Vault.
+
 ## The hierarchy
 
 `openvox_hiera_hierarchy`, highest priority first:
 
 | Level | Path | For |
 |---|---|---|
-| Deployment data | `local.yaml` | Each machine's own data, written when it is made. The place for secrets. |
+| Deployment data | `local.yaml` | Each machine's own data, written when it is made, with secrets as references to a secret store where you can (see [In an image](#in-an-image)). |
 | Per node | `nodes/%{trusted.certname}.yaml` | Data for one machine by name. |
 | Per image target | `targets/%{facts.image_target}.yaml` | Data for one target of an image, from the `image_target` fact in `openvox_facts`. |
 | The image's own data | `common.yaml` | The classes to apply and their settings. |
