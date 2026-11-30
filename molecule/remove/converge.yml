@@ -1,10 +1,4 @@
 ---
-- name: Install OpenVox
-  hosts: all
-  become: true
-  roles:
-    - role: libre_devops.openvox
-
 - name: Remove OpenVox
   hosts: all
   become: true
