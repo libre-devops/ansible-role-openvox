@@ -1,0 +1,11 @@
+---
+# Installs OpenVox, then removes it.
+scenario:
+  test_sequence:
+    - destroy
+    - syntax
+    - create
+    - converge
+    - idempotence
+    - verify
+    - destroy

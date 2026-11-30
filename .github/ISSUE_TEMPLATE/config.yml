@@ -1,0 +1,6 @@
+---
+blank_issues_enabled: false
+contact_links:
+  - name: OpenVox documentation
+    url: https://voxpupuli.org/openvox/
+    about: Questions about OpenVox itself, rather than this role.

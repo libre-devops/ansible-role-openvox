@@ -1,0 +1,20 @@
+{{ ansible_managed | comment }}
+[Unit]
+Description={{ __openvox_unit_description }}
+Documentation=https://github.com/libre-devops/ansible-role-openvox
+Wants=network-online.target
+After=network-online.target{{ ' cloud-final.service' if __openvox_cloud_init_installed else '' }}
+{% if __openvox_unit_first_boot %}
+# Only on the first boot after the image was made, when systemd finds no machine ID.
+ConditionFirstBoot=yes
+{% endif %}
+
+[Service]
+Type=oneshot
+# 2 means resources changed, which is success; 4 and 6 mean resources failed.
+ExecStart={{ __openvox_apply_command | join(' ') }}
+SuccessExitStatus=2
+TimeoutStartSec=1h
+
+[Install]
+WantedBy={{ 'cloud-init.target' if __openvox_cloud_init_installed else 'multi-user.target' }}

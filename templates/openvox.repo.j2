@@ -1,0 +1,9 @@
+{{ ansible_managed | comment }}
+# The same repository ID and key path as Vox Pupuli's {{ openvox_collection }}-release package, so
+# another tool or a manual setup updates this definition instead of adding a second one.
+[{{ openvox_collection }}]
+name=OpenVox {{ openvox_collection | regex_replace('^openvox', '') }} Repository {{ __openvox_rpm_platform | replace('/', ' ') }} - $basearch
+baseurl={{ openvox_yum_repository_url | regex_replace('/+$', '') }}/{{ openvox_collection }}/{{ __openvox_rpm_platform }}/$basearch
+gpgkey=file://{{ __openvox_rpm_key }}
+enabled=1
+gpgcheck=1

@@ -1,0 +1,41 @@
+---
+# Stands in for what the role does not do: a module of the machine's own, and the deployment data
+# that cloud-init would write when a machine is made from the image.
+- name: Prepare
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Create the test module and the data directory
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - /etc/puppetlabs/code/environments/production/modules/openvox_test/manifests
+        - /etc/puppetlabs/code/environments/production/data
+
+    - name: Write the test module, which writes its parameters to a file
+      ansible.builtin.copy:
+        dest: /etc/puppetlabs/code/environments/production/modules/openvox_test/manifests/init.pp
+        mode: "0644"
+        content: |
+          # A class whose parameters come from Hiera, written to a file the test reads.
+          class openvox_test (
+            String $from_image,
+            String $from_target,
+            String $from_deployment,
+          ) {
+            file { '/etc/openvox_test':
+              ensure  => file,
+              mode    => '0600',
+              content => "${from_image}\n${from_target}\n${from_deployment}\n",
+            }
+          }
+
+    - name: Write the deployment data, as cloud-init would
+      ansible.builtin.copy:
+        dest: /etc/puppetlabs/code/environments/production/data/local.yaml
+        mode: "0600"
+        content: |
+          openvox_test::from_deployment: deployment data

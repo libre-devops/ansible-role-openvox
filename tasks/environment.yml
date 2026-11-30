@@ -1,0 +1,73 @@
+---
+# The environment every apply uses: its manifest includes the classes Hiera lists, and its Hiera
+# data comes from openvox_hiera_files, with deployment data (local.yaml) on top. The data
+# directory is readable by root only, since deployment data holds secrets.
+
+- name: Create the environment's directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ __openvox_environment_dir }}", mode: "0755" }
+    - { path: "{{ __openvox_environment_dir }}/manifests", mode: "0755" }
+    - { path: "{{ __openvox_environment_dir }}/data", mode: "0750" }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Write the manifest
+  ansible.builtin.template:
+    src: site.pp.j2
+    dest: "{{ __openvox_environment_dir }}/manifests/site.pp"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write the Hiera configuration
+  ansible.builtin.template:
+    src: hiera.yaml.j2
+    dest: "{{ __openvox_environment_dir }}/hiera.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Create the Hiera data's subdirectories
+  ansible.builtin.file:
+    path: "{{ __openvox_environment_dir }}/data/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  loop: "{{ openvox_hiera_files.keys() | map('dirname') | select | unique | list }}"
+
+- name: Write the Hiera data
+  ansible.builtin.copy:
+    content: "{{ item.value | to_nice_yaml(indent=2) }}"
+    dest: "{{ __openvox_environment_dir }}/data/{{ item.key }}"
+    owner: root
+    group: root
+    mode: "0640"
+  loop: "{{ openvox_hiera_files | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Write the external facts
+  when: openvox_facts | length > 0
+  block:
+    - name: Create the external facts directory
+      ansible.builtin.file:
+        path: /etc/puppetlabs/facter/facts.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write the facts
+      ansible.builtin.copy:
+        content: "{{ openvox_facts | to_nice_yaml(indent=2) }}"
+        dest: /etc/puppetlabs/facter/facts.d/openvox.yaml
+        owner: root
+        group: root
+        mode: "0644"

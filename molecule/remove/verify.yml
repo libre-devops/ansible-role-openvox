@@ -1,0 +1,20 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Read the installed packages
+      ansible.builtin.package_facts:
+
+    - name: Check openvox-agent is gone
+      ansible.builtin.assert:
+        that:
+          - "'openvox-agent' not in ansible_facts.packages"
+        quiet: true
+
+    - name: Check the units are gone
+      ansible.builtin.stat:
+        path: /etc/systemd/system/openvox-apply.service
+      register: __verify_unit
+      failed_when: __verify_unit.stat.exists

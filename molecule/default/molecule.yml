@@ -1,0 +1,13 @@
+---
+# Installs OpenVox, a pinned Forge module and a test module, writes the image's Hiera data and
+# deployment data on top, applies it now, and runs the apply unit as a boot would.
+scenario:
+  test_sequence:
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - idempotence
+    - verify
+    - destroy

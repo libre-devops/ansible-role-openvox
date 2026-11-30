@@ -1,0 +1,6 @@
+---
+roles:
+  - name: libre_devops.openvox
+    src: https://github.com/libre-devops/ansible-role-openvox.git
+    scm: git
+    version: 1.0.0

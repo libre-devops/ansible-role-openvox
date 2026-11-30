@@ -1,0 +1,74 @@
+---
+# Every variable is described in README.md and validated by meta/argument_specs.yml.
+
+# present installs and configures the OpenVox agent for masterless use. absent removes it.
+openvox_state: present
+
+# Package collection: openvox8 or openvox9, Vox Pupuli's repository for that major version.
+openvox_collection: openvox8
+
+# Package
+openvox_package_state: present
+openvox_version: ""
+
+# Repository. Set openvox_manage_repository to false when the host already gets openvox-agent
+# from a local mirror, Red Hat Satellite or similar.
+openvox_manage_repository: true
+openvox_yum_repository_url: https://yum.voxpupuli.org
+openvox_apt_repository_url: https://apt.voxpupuli.org
+
+# The agent's own service checks in to a Puppet server, which masterless use does not have, so it
+# is stopped and disabled unless this is true.
+openvox_agent_service: false
+
+# Puppet modules from the Puppet Forge, each pinned to a version and the SHA-256 of its release
+# archive, which is checked before anything is installed. Dependencies are not resolved: list
+# them too, pinned the same way.
+#   - name: libredevops-mde_linux
+#     version: 1.0.0
+#     sha256: "<the release archive's SHA-256, as the Forge API lists it>"
+openvox_modules: []
+openvox_forge_url: https://forgeapi.puppet.com
+
+# The environment every apply uses.
+openvox_environment: production
+
+# Hiera data files in the environment's data directory, by path, written as YAML. common.yaml is
+# the image's own data, such as the classes to apply. Never put secrets here: give them to each
+# machine as deployment data (local.yaml) instead.
+#   common.yaml:
+#     classes: [mde_linux]
+#     mde_linux::onboard: false
+openvox_hiera_files: {}
+
+# The environment's Hiera hierarchy, highest priority first. local.yaml is for deployment data
+# written when a machine is made, such as by cloud-init, and is the place for secrets.
+openvox_hiera_hierarchy:
+  - name: Deployment data, written when the machine is made
+    path: local.yaml
+  - name: Per node
+    path: "nodes/%{trusted.certname}.yaml"
+  - name: Per image target
+    path: "targets/%{facts.image_target}.yaml"
+  - name: The image's own data
+    path: common.yaml
+
+# External facts, written to /etc/puppetlabs/facter/facts.d/openvox.yaml, such as the image's
+# name and target for the hierarchy.
+openvox_facts: {}
+
+# Apply the configuration once now, as part of the role. For an image, this bakes in everything
+# that needs no secrets, so a machine made from it has less to do at boot.
+openvox_apply_now: false
+
+# Apply the configuration when the machine boots: first (only the first boot after the image was
+# made), every (every boot) or never.
+openvox_apply_at_boot: first
+
+# Apply the configuration again on this interval after boot (a systemd OnUnitActiveSec value such
+# as 30min), so drift is put right. Empty applies only at boot.
+openvox_apply_interval: ""
+
+# Remove what an apply leaves behind that identifies this machine (its certificates, reports,
+# state and caches), for an image that other machines are made from.
+openvox_generalise: false

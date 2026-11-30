@@ -1,0 +1,80 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Read the installed packages
+      ansible.builtin.package_facts:
+
+    - name: Check openvox-agent is installed
+      ansible.builtin.assert:
+        that:
+          - "'openvox-agent' in ansible_facts.packages"
+        quiet: true
+
+    - name: Read the agent service
+      ansible.builtin.systemd_service:
+        name: puppet
+      register: __verify_agent
+
+    - name: Check the agent service is off, as masterless use needs
+      ansible.builtin.assert:
+        that:
+          - __verify_agent.status.ActiveState != 'active'
+          - __verify_agent.status.UnitFileState != 'enabled'
+        quiet: true
+
+    - name: Read the installed module's metadata
+      ansible.builtin.slurp:
+        src: /etc/puppetlabs/code/environments/production/modules/stdlib/metadata.json
+      register: __verify_stdlib
+
+    - name: Check the pinned module is installed at its version
+      ansible.builtin.assert:
+        that:
+          - (__verify_stdlib.content | b64decode | from_json).name == 'puppetlabs-stdlib'
+          - (__verify_stdlib.content | b64decode | from_json).version == '10.1.1'
+        quiet: true
+
+    - name: Read what the test class wrote
+      ansible.builtin.slurp:
+        src: /etc/openvox_test
+      register: __verify_written
+
+    - name: Check each level of the hierarchy reached the class, the deployment's on top
+      ansible.builtin.assert:
+        that:
+          - (__verify_written.content | b64decode).splitlines() == ['image data', 'target data', 'deployment data']
+        quiet: true
+
+    - name: Remove the file, then apply as a boot would
+      ansible.builtin.file:
+        path: /etc/openvox_test
+        state: absent
+
+    - name: Run the apply unit
+      ansible.builtin.systemd_service:
+        name: openvox-apply.service
+        state: started
+
+    - name: Check the unit applied the configuration again
+      ansible.builtin.stat:
+        path: /etc/openvox_test
+      register: __verify_reapplied
+      failed_when: not __verify_reapplied.stat.exists
+
+    - name: Read the units' state
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+      loop:
+        - openvox-apply.service
+        - openvox-first-boot.service
+        - openvox-apply.timer
+      register: __verify_units
+
+    - name: Check every boot and the interval are on, and the first boot only is off
+      ansible.builtin.assert:
+        that:
+          - __verify_units.results | map(attribute='status.UnitFileState') | list == ['enabled', 'disabled', 'enabled']
+        quiet: true

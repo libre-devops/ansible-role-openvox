@@ -1,0 +1,13 @@
+---
+# Removes what an apply leaves behind that identifies this machine, so a machine made from an
+# image starts clean. Also an entry point of its own:
+#
+#   - ansible.builtin.include_role:
+#       name: libre_devops.openvox
+#       tasks_from: generalise
+
+- name: Remove certificates, reports, state and caches
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ __openvox_identity_paths }}"

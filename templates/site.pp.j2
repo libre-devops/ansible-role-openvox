@@ -1,0 +1,3 @@
+{{ ansible_managed | comment }}
+# Every class the Hiera data lists under classes, merged across the hierarchy.
+lookup('classes', Array[String[1]], 'unique', []).include

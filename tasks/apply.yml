@@ -1,0 +1,16 @@
+---
+# puppet apply --detailed-exitcodes: 0 means nothing changed, 2 that resources changed, and 4 or
+# 6 that resources failed.
+
+- name: Apply the configuration
+  ansible.builtin.command:
+    argv: "{{ __openvox_apply_command }}"
+  register: __openvox_apply
+  changed_when: __openvox_apply.rc == 2
+  failed_when: __openvox_apply.rc not in [0, 2]
+
+- name: Keep the apply's output as a fact
+  ansible.builtin.set_fact:
+    openvox_apply_result:
+      changed: "{{ __openvox_apply.rc == 2 }}"
+      notices: "{{ __openvox_apply.stdout_lines | select('search', '^Notice: /') | list }}"

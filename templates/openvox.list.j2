@@ -1,0 +1,4 @@
+{{ ansible_managed | comment }}
+# The same line as Vox Pupuli's {{ openvox_collection }}-release package, so another tool or a manual
+# setup updates this file instead of adding a second source with a conflicting key.
+deb [signed-by={{ __openvox_apt_keyring }}] {{ openvox_apt_repository_url | regex_replace('/+$', '') }} {{ __openvox_apt_suite }} {{ openvox_collection }}

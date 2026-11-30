@@ -1,0 +1,25 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  vars:
+    openvox_modules:
+      - name: puppetlabs-stdlib
+        version: 10.1.1
+        sha256: 073039ceb1eef6925977aad47efb961aa73fbb9710458d2c47f535bfcede3677
+    openvox_facts:
+      image_name: molecule
+      image_target: qemu
+    openvox_hiera_files:
+      common.yaml:
+        classes: [openvox_test]
+        openvox_test::from_image: image data
+        openvox_test::from_target: not the target's
+        openvox_test::from_deployment: not the deployment's
+      targets/qemu.yaml:
+        openvox_test::from_target: target data
+    openvox_apply_now: true
+    openvox_apply_at_boot: every
+    openvox_apply_interval: 30min
+  roles:
+    - role: libre_devops.openvox

@@ -1,0 +1,13 @@
+{{ ansible_managed | comment }}
+[Unit]
+Description=Apply this machine's OpenVox configuration again, to put drift right
+Documentation=https://github.com/libre-devops/ansible-role-openvox
+
+[Timer]
+OnBootSec={{ openvox_apply_interval | default('30min', true) }}
+OnUnitActiveSec={{ openvox_apply_interval | default('30min', true) }}
+RandomizedDelaySec=5min
+Unit=openvox-apply.service
+
+[Install]
+WantedBy=timers.target

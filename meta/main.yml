@@ -1,0 +1,37 @@
+---
+galaxy_info:
+  namespace: libre_devops
+  role_name: openvox
+  author: Craig Thacker
+  company: Libre DevOps
+  description: >-
+    Install the OpenVox agent from Vox Pupuli's signed repository for masterless use, with Puppet
+    modules pinned by checksum, Hiera data, and puppet apply now, at boot and on an interval
+  license: MIT
+  min_ansible_version: "2.16"
+  issue_tracker_url: https://github.com/libre-devops/ansible-role-openvox/issues
+  platforms:
+    - name: EL
+      versions:
+        - "8"
+        - "9"
+        - "10"
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+    - name: SLES
+      versions:
+        - "15"
+  galaxy_tags:
+    - openvox
+    - puppet
+    - masterless
+    - configuration
+    - packer
+
+dependencies: []

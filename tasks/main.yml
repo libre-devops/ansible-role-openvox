@@ -1,0 +1,35 @@
+---
+- name: Check the variables and the host
+  ansible.builtin.include_tasks: assert.yml
+
+- name: Install and configure OpenVox for masterless use
+  when: openvox_state == 'present'
+  block:
+    - name: Configure Vox Pupuli's repository
+      ansible.builtin.include_tasks: repository.yml
+      when: openvox_manage_repository | bool
+
+    - name: Install the agent
+      ansible.builtin.include_tasks: install.yml
+
+    - name: Install the Puppet modules
+      ansible.builtin.include_tasks: modules.yml
+      when: openvox_modules | length > 0
+
+    - name: Write the environment, its Hiera data and the facts
+      ansible.builtin.include_tasks: environment.yml
+
+    - name: Apply the configuration at boot
+      ansible.builtin.include_tasks: boot.yml
+
+    - name: Apply the configuration now
+      ansible.builtin.include_tasks: apply.yml
+      when: openvox_apply_now | bool
+
+    - name: Remove what identifies this machine
+      ansible.builtin.include_tasks: generalise.yml
+      when: openvox_generalise | bool
+
+- name: Remove OpenVox
+  ansible.builtin.include_tasks: uninstall.yml
+  when: openvox_state == 'absent'

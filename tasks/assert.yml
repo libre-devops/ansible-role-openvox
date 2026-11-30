@@ -1,0 +1,49 @@
+---
+# Types and allowed values are checked by meta/argument_specs.yml before this runs. These
+# checks cover what the specification cannot express.
+
+- name: Gather the facts the role needs
+  ansible.builtin.setup:
+    gather_subset:
+      - "!all"
+      - "!min"
+      - distribution
+      - pkg_mgr
+      - service_mgr
+  when: >-
+    ansible_facts['os_family'] is not defined
+    or ansible_facts['pkg_mgr'] is not defined
+    or ansible_facts['service_mgr'] is not defined
+
+- name: Check the host is supported
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] in __openvox_supported_os_families
+      - ansible_facts['service_mgr'] == 'systemd'
+    fail_msg: >-
+      OpenVox's packages are for the RHEL, Fedora, Amazon Linux, SUSE, Debian and Ubuntu families,
+      and the role needs systemd. This host is {{ ansible_facts['distribution'] }}
+      {{ ansible_facts['distribution_version'] }} with {{ ansible_facts['service_mgr'] }}.
+    quiet: true
+
+- name: Check each module is pinned
+  ansible.builtin.assert:
+    that:
+      - item.name is match('^[a-z0-9]+[-/][a-z][a-z0-9_]*$')
+      - item.version is match('^[0-9]+\.[0-9]+\.[0-9]+')
+      - item.sha256 is match('^[0-9a-f]{64}$')
+    fail_msg: >-
+      Each entry in openvox_modules needs a name such as libredevops-mde_linux, a version such as
+      1.0.0, and the SHA-256 of its release archive (64 lowercase hex characters), as the Forge
+      API lists it. {{ item.name | default('An entry') }} does not have them.
+    quiet: true
+  loop: "{{ openvox_modules }}"
+  loop_control:
+    label: "{{ item.name | default('?') }}"
+
+- name: Check a pinned version is not combined with latest
+  ansible.builtin.assert:
+    that:
+      - not (openvox_version | length > 0 and openvox_package_state == 'latest')
+    fail_msg: openvox_version pins a version, so openvox_package_state must be present.
+    quiet: true

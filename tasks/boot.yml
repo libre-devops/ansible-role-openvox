@@ -1,0 +1,57 @@
+---
+# openvox-first-boot.service runs puppet apply on the first boot only, openvox-apply.service on
+# every boot, and openvox-apply.timer starts openvox-apply.service on an interval, so the first
+# boot's condition never stops the timer's runs. Where cloud-init is installed they are wanted by
+# cloud-init.target and runs after cloud-final.service, so deployment data that cloud-init writes
+# is there first. It is not wanted by multi-user.target there: a target is ordered after the
+# units it wants, and cloud-final.service can order itself after multi-user.target, which would
+# make a loop.
+
+- name: Check whether cloud-init is installed
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /usr/lib/systemd/system/cloud-init.target
+    - /lib/systemd/system/cloud-init.target
+  register: __openvox_cloud_init
+
+- name: Note where the unit belongs
+  ansible.builtin.set_fact:
+    __openvox_cloud_init_installed: "{{ __openvox_cloud_init.results | selectattr('stat.exists') | list | length > 0 }}"
+
+- name: Write the units
+  ansible.builtin.template:
+    src: "{{ item.template }}"
+    dest: /etc/systemd/system/{{ item.name }}
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - name: openvox-apply.service
+      template: openvox-apply.service.j2
+      description: Apply this machine's OpenVox configuration (masterless)
+      first_boot: false
+    - name: openvox-first-boot.service
+      template: openvox-apply.service.j2
+      description: Apply this machine's OpenVox configuration on its first boot (masterless)
+      first_boot: true
+    - name: openvox-apply.timer
+      template: openvox-apply.timer.j2
+  loop_control:
+    label: "{{ item.name }}"
+  vars:
+    __openvox_unit_description: "{{ item.description | default('') }}"
+    __openvox_unit_first_boot: "{{ item.first_boot | default(false) }}"
+  register: __openvox_units
+
+- name: Enable the unit for the boots asked for
+  ansible.builtin.systemd_service:
+    name: "{{ item.name }}"
+    enabled: "{{ item.enabled }}"
+    daemon_reload: "{{ __openvox_units is changed }}"
+  loop:
+    - { name: openvox-first-boot.service, enabled: "{{ openvox_apply_at_boot == 'first' }}" }
+    - { name: openvox-apply.service, enabled: "{{ openvox_apply_at_boot == 'every' }}" }
+    - { name: openvox-apply.timer, enabled: "{{ openvox_apply_interval | length > 0 }}" }
+  loop_control:
+    label: "{{ item.name }}"

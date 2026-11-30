@@ -1,0 +1,43 @@
+---
+- name: Stop and disable the units
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop:
+    - openvox-apply.timer
+    - openvox-apply.service
+    - openvox-first-boot.service
+  failed_when: false
+
+- name: Remove the units
+  ansible.builtin.file:
+    path: /etc/systemd/system/{{ item }}
+    state: absent
+  loop:
+    - openvox-apply.timer
+    - openvox-apply.service
+    - openvox-first-boot.service
+  notify: Reload systemd
+
+- name: Purge the openvox-agent package
+  ansible.builtin.apt:
+    name: openvox-agent
+    state: absent
+    purge: true
+  when: ansible_facts['pkg_mgr'] == 'apt'
+
+- name: Remove the openvox-agent package
+  ansible.builtin.package:
+    name: openvox-agent
+    state: absent
+  when: ansible_facts['pkg_mgr'] != 'apt'
+
+- name: Remove the repository definition
+  ansible.builtin.file:
+    path: >-
+      {{ '/etc/apt/sources.list.d/' ~ openvox_collection ~ '-release.list'
+         if ansible_facts['pkg_mgr'] == 'apt'
+         else __openvox_rpm_repo_dir ~ '/' ~ openvox_collection ~ '-release.repo' }}
+    state: absent
+  when: openvox_manage_repository | bool

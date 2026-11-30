@@ -1,0 +1,50 @@
+---
+# Internal values. Not meant to be overridden.
+
+__openvox_supported_os_families:
+  - RedHat
+  - Debian
+  - Suse
+
+# Vox Pupuli's signing key for yum.voxpupuli.org and apt.voxpupuli.org. Foreman's provisioning
+# templates pin the same key, 5FB999C2D62FF3D9.
+__openvox_gpg_fingerprint: 0E26429987002418F9513F2A5FB999C2D62FF3D9
+__openvox_rpm_key: /etc/pki/rpm-gpg/GPG-KEY-openvox-{{ openvox_collection }}-release
+__openvox_apt_keyring: /etc/apt/keyrings/{{ openvox_collection }}-release-keyring.gpg
+
+# The same files as Vox Pupuli's openvoxN-release packages, so a host set up by hand ends up with
+# one definition.
+__openvox_rpm_repo_dir: "{{ '/etc/zypp/repos.d' if ansible_facts['pkg_mgr'] == 'zypper' else '/etc/yum.repos.d' }}"
+__openvox_rpm_platform: >-
+  {{ 'sles' if ansible_facts['os_family'] == 'Suse'
+     else {'Amazon': 'amazon', 'Fedora': 'fedora'}.get(ansible_facts['distribution'], 'el') }}/{{ ansible_facts['distribution_major_version'] }}
+__openvox_apt_suite: >-
+  {{ ansible_facts['distribution'] | lower }}{{ ansible_facts['distribution_version'] if ansible_facts['distribution'] == 'Ubuntu'
+     else ansible_facts['distribution_major_version'] }}
+
+# Package name with an optional version, in the syntax of the host's package manager.
+__openvox_package: >-
+  {{ 'openvox-agent' if not openvox_version
+     else ('openvox-agent=' ~ openvox_version if ansible_facts['pkg_mgr'] == 'apt' else 'openvox-agent-' ~ openvox_version) }}
+
+__openvox_puppet: /opt/puppetlabs/bin/puppet
+__openvox_codedir: /etc/puppetlabs/code
+__openvox_environment_dir: "{{ __openvox_codedir }}/environments/{{ openvox_environment }}"
+__openvox_apply_command:
+  - "{{ __openvox_puppet }}"
+  - apply
+  - --detailed-exitcodes
+  - --environment
+  - "{{ openvox_environment }}"
+  - "{{ __openvox_environment_dir }}/manifests"
+
+# What an apply leaves behind that identifies the machine.
+__openvox_identity_paths:
+  - /etc/puppetlabs/puppet/ssl
+  - /opt/puppetlabs/puppet/cache/state
+  - /opt/puppetlabs/puppet/cache/reports
+  - /opt/puppetlabs/puppet/cache/client_data
+  - /opt/puppetlabs/puppet/cache/client_yaml
+  - /opt/puppetlabs/puppet/cache/clientbucket
+  - /opt/puppetlabs/puppet/public/last_run_summary.yaml
+  - /opt/puppetlabs/puppet/public/last_run_report.yaml

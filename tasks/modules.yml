@@ -1,0 +1,79 @@
+---
+# Each module's release archive comes from the Forge and is checked against its pinned SHA-256
+# before it is installed, without dependencies, which are pinned in openvox_modules too. A module
+# already installed at its pinned version is left alone.
+
+- name: Create the environment's module directory
+  ansible.builtin.file:
+    path: "{{ __openvox_environment_dir }}/modules"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Read the installed modules' metadata
+  ansible.builtin.slurp:
+    src: "{{ __openvox_environment_dir }}/modules/{{ (item.name | replace('/', '-')).split('-', 1) | last }}/metadata.json"
+  loop: "{{ openvox_modules }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: __openvox_module_metadata
+  failed_when: false
+
+- name: Start the list of modules that need installing
+  ansible.builtin.set_fact:
+    __openvox_modules_needed: []
+
+- name: Note each module missing or at another version
+  ansible.builtin.set_fact:
+    __openvox_modules_needed: "{{ __openvox_modules_needed + [item.item] }}"
+  loop: "{{ __openvox_module_metadata.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.content is not defined or (item.content | b64decode | from_json).version != item.item.version
+
+- name: Install the modules that need it
+  when: __openvox_modules_needed | length > 0
+  block:
+    - name: Create a private working directory
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: openvox.
+      register: __openvox_download_dir
+
+    - name: Download each release archive, checking its SHA-256
+      ansible.builtin.get_url:
+        url: "{{ openvox_forge_url | regex_replace('/+$', '') }}/v3/files/{{ item.name | replace('/', '-') }}-{{ item.version }}.tar.gz"
+        dest: "{{ __openvox_download_dir.path }}/{{ item.name | replace('/', '-') }}-{{ item.version }}.tar.gz"
+        checksum: "sha256:{{ item.sha256 }}"
+        mode: "0600"
+      loop: "{{ __openvox_modules_needed }}"
+      loop_control:
+        label: "{{ item.name }} {{ item.version }}"
+      register: __openvox_download
+      until: __openvox_download is succeeded
+      retries: 5
+      delay: 30
+
+    - name: Install each module
+      ansible.builtin.command:
+        argv:
+          - "{{ __openvox_puppet }}"
+          - module
+          - install
+          - --force
+          - --ignore-dependencies
+          - --target-dir
+          - "{{ __openvox_environment_dir }}/modules"
+          - "{{ __openvox_download_dir.path }}/{{ item.name | replace('/', '-') }}-{{ item.version }}.tar.gz"
+      loop: "{{ __openvox_modules_needed }}"
+      loop_control:
+        label: "{{ item.name }} {{ item.version }}"
+      changed_when: true
+
+  always:
+    - name: Delete the working directory
+      ansible.builtin.file:
+        path: "{{ __openvox_download_dir.path }}"
+        state: absent
+      when: __openvox_download_dir.path is defined

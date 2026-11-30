@@ -1,0 +1,24 @@
+---
+# Masterless OpenVox with Defender for Endpoint and Azure Arc from the Forge, installed and locked
+# down now, and onboarded or connected at first boot from deployment data.
+- name: OpenVox, masterless
+  hosts: all
+  become: true
+  roles:
+    - role: libre_devops.openvox
+      vars:
+        openvox_modules:
+          # Pin each release to its archive's SHA-256, from
+          # https://forgeapi.puppet.com/v3/releases/<module>-<version> (file_sha256).
+          - name: libredevops-packages_microsoft_com
+            version: 1.0.0
+            sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+          - name: libredevops-mde_linux
+            version: 1.0.0
+            sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+        openvox_hiera_files:
+          common.yaml:
+            classes: [mde_linux]
+            mde_linux::onboard: false
+        openvox_apply_now: true
+        openvox_apply_at_boot: first

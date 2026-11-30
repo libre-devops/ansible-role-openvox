@@ -1,0 +1,64 @@
+---
+# The signing key ships with the role, so nothing is fetched on trust at run time. rpm_key checks
+# its fingerprint before importing it.
+
+- name: Configure the repository for dnf, yum or zypper
+  when: ansible_facts['pkg_mgr'] != 'apt'
+  block:
+    - name: Create the key directory
+      ansible.builtin.file:
+        path: "{{ __openvox_rpm_key | dirname }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Copy Vox Pupuli's signing key
+      ansible.builtin.copy:
+        src: GPG-KEY-openvox.pub
+        dest: "{{ __openvox_rpm_key }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Import Vox Pupuli's signing key
+      ansible.builtin.rpm_key:
+        key: "{{ __openvox_rpm_key }}"
+        fingerprint: "{{ __openvox_gpg_fingerprint }}"
+        state: present
+
+    - name: Write the repository definition
+      ansible.builtin.template:
+        src: openvox.repo.j2
+        dest: "{{ __openvox_rpm_repo_dir }}/{{ openvox_collection }}-release.repo"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: Configure the repository for apt
+  when: ansible_facts['pkg_mgr'] == 'apt'
+  block:
+    - name: Create the keyring directory
+      ansible.builtin.file:
+        path: "{{ __openvox_apt_keyring | dirname }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Copy Vox Pupuli's keyring
+      ansible.builtin.copy:
+        src: openvox-keyring.gpg
+        dest: "{{ __openvox_apt_keyring }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Write the source list
+      ansible.builtin.template:
+        src: openvox.list.j2
+        dest: /etc/apt/sources.list.d/{{ openvox_collection }}-release.list
+        owner: root
+        group: root
+        mode: "0644"
+      register: __openvox_apt_source

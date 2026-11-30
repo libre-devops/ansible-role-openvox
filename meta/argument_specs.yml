@@ -1,0 +1,115 @@
+---
+argument_specs:
+  main:
+    short_description: Install OpenVox for masterless use, with pinned Puppet modules and Hiera data
+    description:
+      - Adds Vox Pupuli's signed repository, installs the openvox-agent package, installs Puppet
+        modules from the Forge checked against their pinned SHA-256, and writes an environment
+        whose manifest includes the classes Hiera lists.
+      - Applies the configuration now, on the first boot or every boot, and on an interval, with
+        deployment data (such as secrets written by cloud-init) on top of the image's own data.
+    author:
+      - Craig Thacker
+    options:
+      openvox_state:
+        description: Whether OpenVox is installed and configured, or removed.
+        type: str
+        choices: [present, absent]
+        default: present
+      openvox_collection:
+        description: Vox Pupuli's repository for an OpenVox major version.
+        type: str
+        choices: [openvox8, openvox9]
+        default: openvox8
+      openvox_package_state:
+        description: present installs the package if missing. latest also upgrades it.
+        type: str
+        choices: [present, latest]
+        default: present
+      openvox_version:
+        description: Exact openvox-agent version, as the package manager lists it. Empty installs whichever version the repository offers.
+        type: str
+        default: ""
+      openvox_manage_repository:
+        description: Add Vox Pupuli's repository. Set to false when the host already has a repository that serves openvox-agent.
+        type: bool
+        default: true
+      openvox_yum_repository_url:
+        description: Base URL of the yum repository, for a mirror with the same layout.
+        type: str
+        default: https://yum.voxpupuli.org
+      openvox_apt_repository_url:
+        description: Base URL of the apt repository, for a mirror with the same layout.
+        type: str
+        default: https://apt.voxpupuli.org
+      openvox_agent_service:
+        description: Run the agent's own service, which checks in to a Puppet server. Off for masterless use.
+        type: bool
+        default: false
+      openvox_modules:
+        description:
+          - Puppet modules from the Forge, each with name, version and the SHA-256 of its release
+            archive. Dependencies are not resolved, so list them too.
+        type: list
+        elements: dict
+        default: []
+        options:
+          name:
+            description: The module, such as libredevops-mde_linux.
+            type: str
+            required: true
+          version:
+            description: The release, such as 1.0.0.
+            type: str
+            required: true
+          sha256:
+            description: The SHA-256 of the release archive, as the Forge API lists it (file_sha256).
+            type: str
+            required: true
+      openvox_forge_url:
+        description: The Forge API, or a mirror of it.
+        type: str
+        default: https://forgeapi.puppet.com
+      openvox_environment:
+        description: The environment every apply uses.
+        type: str
+        default: production
+      openvox_hiera_files:
+        description:
+          - Hiera data files in the environment's data directory, by path, written as YAML. Never
+            put secrets here; give them to each machine as deployment data (local.yaml).
+        type: dict
+        default: {}
+      openvox_hiera_hierarchy:
+        description: The environment's Hiera hierarchy, highest priority first, as name and path entries.
+        type: list
+        elements: dict
+      openvox_facts:
+        description: External facts, written to /etc/puppetlabs/facter/facts.d/openvox.yaml.
+        type: dict
+        default: {}
+      openvox_apply_now:
+        description: Apply the configuration once as part of the role.
+        type: bool
+        default: false
+      openvox_apply_at_boot:
+        description: Apply the configuration on the first boot after the image was made, every boot, or never.
+        type: str
+        choices: [first, every, never]
+        default: first
+      openvox_apply_interval:
+        description: Apply again on this interval after boot, a systemd time span such as 30min. Empty applies only at boot.
+        type: str
+        default: ""
+      openvox_generalise:
+        description: Remove the certificates, reports, state and caches an apply leaves behind, for an image.
+        type: bool
+        default: false
+  generalise:
+    short_description: Remove what an apply leaves behind that identifies the machine
+    description:
+      - Removes the agent's certificates, reports, state and caches, so a machine made from an
+        image starts clean.
+    author:
+      - Craig Thacker
+    options: {}
